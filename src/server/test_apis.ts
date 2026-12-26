@@ -29,6 +29,31 @@ async function runTests() {
   console.log("🚀 Starting Comprehensive API Tests for Phase 2...\n");
 
   try {
+    // Only an admin may change products and categories.
+    const adminLoginRes = await fetch(`${BASE_URL}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: process.env.SEED_ADMIN_EMAIL,
+        password: process.env.SEED_ADMIN_PASSWORD,
+      }),
+    });
+    const adminToken = (await adminLoginRes.json()).data?.token;
+    await assert("Admin user logs in successfully", adminLoginRes.status === 200 && !!adminToken);
+    const adminHeaders = { "Content-Type": "application/json", Authorization: `Bearer ${adminToken}` };
+
+    // An id that does not exist, so nothing is lost if a check is missing.
+    for (const path of ["/categories", "/categories/99999999", "/products", "/products/99999999"]) {
+      for (const method of path.endsWith("9") ? ["PUT", "DELETE"] : ["POST"]) {
+        const res = await fetch(`${BASE_URL}${path}`, {
+          method,
+          headers: { "Content-Type": "application/json" },
+          body: "{}",
+        });
+        await assert(`${method} ${path} without a login returns 401`, res.status === 401, `Status: ${res.status}`);
+      }
+    }
+
     // ----------------------------------------------------
     // CATEGORY TESTS
     // ----------------------------------------------------
@@ -56,7 +81,7 @@ async function runTests() {
     // 3. POST /api/categories (Create Category)
     const createCatRes = await fetch(`${BASE_URL}/categories`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: adminHeaders,
       body: JSON.stringify({
         name: "Nightwear & Loungewear",
         gender: "BOYS",
@@ -83,7 +108,7 @@ async function runTests() {
     // 5. PUT /api/categories/:id (Update Category)
     const updateCatRes = await fetch(`${BASE_URL}/categories/${newCatId}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: adminHeaders,
       body: JSON.stringify({
         description: "Updated description for boys sleepwear.",
       }),
@@ -98,6 +123,7 @@ async function runTests() {
     // 6. DELETE /api/categories/:id
     const deleteCatRes = await fetch(`${BASE_URL}/categories/${newCatId}`, {
       method: "DELETE",
+      headers: adminHeaders,
     });
     const deleteCat = await deleteCatRes.json();
     await assert(
@@ -244,7 +270,7 @@ async function runTests() {
 
     const createProdRes = await fetch(`${BASE_URL}/products`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: adminHeaders,
       body: JSON.stringify(newProductPayload),
     });
     const createdProd = await createProdRes.json();
@@ -261,7 +287,7 @@ async function runTests() {
     // 15. Negative Test: Duplicate SKU
     const dupSkuRes = await fetch(`${BASE_URL}/products`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: adminHeaders,
       body: JSON.stringify({
         ...newProductPayload,
         name: "Another Polo Shirt",
@@ -278,7 +304,7 @@ async function runTests() {
     // 16. Negative Test: Negative Price (Zod validation)
     const negPriceRes = await fetch(`${BASE_URL}/products`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: adminHeaders,
       body: JSON.stringify({
         ...newProductPayload,
         name: "Invalid Negative Price Shirt",
@@ -302,7 +328,7 @@ async function runTests() {
     // 17. Negative Test: Invalid Age Group (Zod validation)
     const invalidAgeRes = await fetch(`${BASE_URL}/products`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: adminHeaders,
       body: JSON.stringify({
         ...newProductPayload,
         name: "Invalid Age Group Shirt",
@@ -327,7 +353,7 @@ async function runTests() {
     // 18. PUT /api/products/:id (Update product)
     const updateProdRes = await fetch(`${BASE_URL}/products/${createdProdId}`, {
       method: "PUT",
-      headers: { "Content-Type": "application/json" },
+      headers: adminHeaders,
       body: JSON.stringify({
         description: "Updated description for striped polo shirt.",
         brand: "Kalyan Premium Kids",
@@ -343,6 +369,7 @@ async function runTests() {
     // 19. DELETE /api/products/:id (Delete product)
     const deleteProdRes = await fetch(`${BASE_URL}/products/${createdProdId}`, {
       method: "DELETE",
+      headers: adminHeaders,
     });
     const deleteProd = await deleteProdRes.json();
     await assert(

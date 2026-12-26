@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { CategoryController } from "../controllers/category.controller";
+import { requireAuth, requireRole } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import {
   createCategorySchema,
@@ -20,8 +21,11 @@ router.get("/", validate(categoryQuerySchema, "query"), CategoryController.getCa
 router.get("/:id", CategoryController.getCategoryById);
 
 // ==========================================
-// Dev Admin Category Routes
+// Admin Category Routes (everything below needs an admin login)
 // ==========================================
+
+router.use(requireAuth);
+router.use(requireRole("ADMIN"));
 
 // POST /api/categories - Create a new category
 router.post("/", validate(createCategorySchema, "body"), CategoryController.createCategory);

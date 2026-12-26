@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { ProductController } from "../controllers/product.controller";
+import { requireAuth, requireRole } from "../middleware/auth";
 import { validate } from "../middleware/validate";
 import {
   createProductSchema,
@@ -23,8 +24,11 @@ router.get("/slug/:slug", ProductController.getProductBySlug);
 router.get("/:id", ProductController.getProductById);
 
 // ==========================================
-// Dev Admin Product Routes
+// Admin Product Routes (everything below needs an admin login)
 // ==========================================
+
+router.use(requireAuth);
+router.use(requireRole("ADMIN"));
 
 // POST /api/products - Create a product with variants, initial stock, and images
 router.post("/", validate(createProductSchema, "body"), ProductController.createProduct);
