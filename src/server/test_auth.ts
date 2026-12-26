@@ -92,6 +92,27 @@ async function runAuthTests() {
       JSON.stringify(weakPassData)
     );
 
+    // Nobody may choose the role ADMIN at sign-up
+    const adminRegRes = await fetch(`${BASE_URL}/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: "Wants Admin",
+        email: `wantsadmin_${Date.now()}@example.com`,
+        password: "Password@123",
+        role: "ADMIN",
+      }),
+    });
+    const adminRegData = await adminRegRes.json();
+    const adminStatsRes = await fetch(`${BASE_URL}/admin/stats`, {
+      headers: { Authorization: `Bearer ${adminRegData.data?.token}` },
+    });
+    await assert(
+      "POST /api/auth/register ignores role ADMIN, and the admin area stays closed",
+      adminRegRes.status === 201 && adminRegData.data?.user?.role === "CUSTOMER" && adminStatsRes.status === 403,
+      `${adminRegData.data?.user?.role}, admin area ${adminStatsRes.status}`
+    );
+
     // 4. Successful Login
     console.log("\n--- 2. Login & Session Tests ---");
     const loginRes = await fetch(`${BASE_URL}/auth/login`, {

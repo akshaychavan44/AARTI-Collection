@@ -62,7 +62,7 @@ export class AuthService {
         name: data.name,
         email: normalizedEmail,
         passwordHash,
-        role: data.role || "CUSTOMER",
+        role: "CUSTOMER", // Never from the request, or anyone could sign up as an admin.
         isActive: true,
       })
       .returning();

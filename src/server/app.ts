@@ -6,9 +6,14 @@ import apiRoutes from "./routes";
 import { errorHandler } from "./middleware/errorHandler";
 import { notFound } from "./middleware/notFound";
 import { logger } from "./utils/logger";
+import { guard } from "./tlantern";
 
 // Initialize Express application
 const app: Application = express();
+
+// On Vercel, exactly one proxy stands in front of us, and it writes the visitor's real IP
+// address into X-Forwarded-For. Elsewhere, a visitor could write any address there.
+if (process.env.VERCEL) app.set("trust proxy", 1);
 
 // ==========================================
 // 1. Middlewares
@@ -37,6 +42,9 @@ app.use(express.json());
 
 // Parse incoming URL-encoded form data
 app.use(express.urlencoded({ extended: true }));
+
+// TLantern: looks for attacks. It needs the cookies and the body, so it comes after them.
+app.use(guard.middleware());
 
 // Request logging in development
 if (env.NODE_ENV === "development") {

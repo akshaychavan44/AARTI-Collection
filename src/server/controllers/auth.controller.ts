@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { AuthService } from "../services/auth.service";
 import { env } from "../config/env";
+import { guard } from "../tlantern";
 
 const COOKIE_OPTIONS = {
   httpOnly: true,
@@ -40,8 +41,17 @@ export class AuthController {
    * Authenticates user, sets HttpOnly cookie, and returns user data.
    */
   public static async login(req: Request, res: Response, next: NextFunction): Promise<void> {
+    const account: string = req.body.email;
     try {
+      // Before the password check, so a blocked attacker learns nothing about the password.
+      await guard.refreshBlocks();
+      if (guard.isLoginBlocked(req, { account })) {
+        res.status(403).json({ success: false, message: "Too many failed logins. Please try again later." });
+        return;
+      }
+
       const session = await AuthService.login(req.body);
+      guard.loginSucceeded(req, res, { account, userId: session.user.id });
 
       // Set HttpOnly cookie for session persistence
       res.cookie("token", session.token, COOKIE_OPTIONS);
@@ -56,6 +66,7 @@ export class AuthController {
         error.message?.includes("Invalid email or password") ||
         error.message?.includes("deactivated")
       ) {
+        if (error.message.includes("Invalid email or password")) guard.loginFailed(req, { account });
         res.status(401).json({ success: false, message: error.message });
         return;
       }
