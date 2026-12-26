@@ -54,8 +54,8 @@ async function runTests() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        email: "admin@kalyankids.com",
-        password: "Admin@12345",
+        email: process.env.SEED_ADMIN_EMAIL,
+        password: process.env.SEED_ADMIN_PASSWORD,
       }),
     });
     const adminLoginData = await adminLoginRes.json();

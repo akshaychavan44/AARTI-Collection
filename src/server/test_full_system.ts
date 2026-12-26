@@ -42,8 +42,8 @@ async function runSystemAudit() {
 
   const timestamp = Date.now();
   const testEmail = `e2e_cust_${timestamp}@kalyankids.test`;
-  const adminEmail = "admin@kalyankids.com";
-  const adminPassword = "Admin@12345";
+  const adminEmail = process.env.SEED_ADMIN_EMAIL;
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
 
   let adminToken = "";
   let custToken = "";

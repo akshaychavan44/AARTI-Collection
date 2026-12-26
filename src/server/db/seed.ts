@@ -18,6 +18,15 @@ import {
 } from "./schema";
 
 async function seed() {
+  // This repository is public, so the admin login must never stand in the code.
+  const adminEmail = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
+  const adminPassword = process.env.SEED_ADMIN_PASSWORD;
+  if (!adminEmail || !adminPassword) {
+    // Before the first delete, so a missing setting costs no data.
+    console.error("❌ Set SEED_ADMIN_EMAIL and SEED_ADMIN_PASSWORD in your .env file first.");
+    process.exit(1);
+  }
+
   console.log("🌱 Starting database seeding for Aarti Collection Kids Clothing Shop...");
 
   try {
@@ -367,7 +376,7 @@ async function seed() {
 
     // 4. Seed Users (Admin & Customer)
     console.log("👤 Seeding Admin and Customer Accounts...");
-    const adminPasswordHash = await bcrypt.hash("Admin@12345", 10);
+    const adminPasswordHash = await bcrypt.hash(adminPassword, 10);
     const customerPasswordHash = await bcrypt.hash("Customer@12345", 10);
 
     const insertedUsers = await db
@@ -375,7 +384,7 @@ async function seed() {
       .values([
         {
           name: "Aarti Collection Admin",
-          email: "admin@aarticollection.com",
+          email: adminEmail,
           passwordHash: adminPasswordHash,
           role: "ADMIN",
           isActive: true,
@@ -430,7 +439,7 @@ async function seed() {
     console.log(`   - Categories: ${insertedCategories.length}`);
     console.log(`   - Products: ${sampleProducts.length}`);
     console.log(`   - Coupons: ${insertedCoupons.length}`);
-    console.log(`   - Users: ${insertedUsers.length} (Admin: admin@aarticollection.com, Customer: customer@example.com)`);
+    console.log(`   - Users: ${insertedUsers.length} (Admin: ${adminEmail}, Customer: customer@example.com)`);
   } catch (error) {
     console.error("❌ Seeding failed:", error);
     process.exit(1);
