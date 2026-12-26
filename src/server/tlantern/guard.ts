@@ -7,6 +7,7 @@ import {
   KnownBrowsers,
   type LoginAttempt,
   RecentReports,
+  RequestCounter,
   type SecurityEvent,
   createHasher,
   findSqlInjection,
@@ -57,7 +58,7 @@ interface Login {
 
 export interface Guard {
   /**
-   * Refuses blocked IP addresses and ended sessions, and looks for SQL injection. Add it
+   * Refuses blocked IP addresses and ended sessions, and looks for SQL injection and scrapers. Add it
    * after the body parser and after the code that finds out who is logged in, because it
    * needs both. Add it before your routes.
    */
@@ -117,6 +118,9 @@ export function createGuard(options: GuardOptions): Guard {
   const poller = new DecisionPoller({ apiKey, endpoint, blockList, warn, ...timing });
   const recentReports = new RecentReports();
   const knownBrowsers = new KnownBrowsers(hash);
+  const requestCounter = new RequestCounter();
+  /** True after an event that may bring a block, until we have asked for the newest blocks. */
+  let mayBringBlock = false;
   /** Requests that loaded a record of somebody else, with the hash of that record. */
   const othersRecords = new WeakMap<Request, string>();
 
@@ -164,8 +168,16 @@ export function createGuard(options: GuardOptions): Guard {
     if (login.sessionHash && recentReports.isDue(place)) record(req, "SESSION_SEEN", () => login);
   }
 
+  /** A scraper opens pages much faster than a person. The backend decides how many are too many. */
+  function countRequest(req: Request): void {
+    if (!requestCounter.isTenth(readIp(req), req.path)) return;
+    record(req, "MANY_REQUESTS", () => ({ route: guessRoute(req) }));
+    mayBringBlock = true;
+  }
+
   /** Looks at a request that may go on: now, and again after the app has answered. */
   function watch(req: Request, res: Response, login: Login | undefined): void {
+    countRequest(req);
     if (login) reportUse(req, login);
     const ip = readIp(req); // After the answer, the connection may be gone.
     res.once("close", () => failOpen(() => reportAnswer(req, res, ip)));
@@ -209,7 +221,15 @@ export function createGuard(options: GuardOptions): Guard {
   function workAfterAnswer(res: Response): void {
     if (!waitUntil) return;
     const answered = new Promise<void>((resolve) => res.once("close", resolve));
-    waitUntil(Promise.all([poller.refresh(REQUEST_MAX_AGE_MS), answered.then(() => queue.flush())]));
+    waitUntil(Promise.all([poller.refresh(REQUEST_MAX_AGE_MS), answered.then(sendAndAsk)]));
+  }
+
+  /** A scraper is fast, so its block must not wait until the list of blocks is 30 seconds old. */
+  async function sendAndAsk(): Promise<void> {
+    const mustAsk = mayBringBlock;
+    mayBringBlock = false;
+    await queue.flush();
+    if (mustAsk) await poller.refreshNow();
   }
 
   /** "async" turns every error of the app's function into one that we can catch here. */

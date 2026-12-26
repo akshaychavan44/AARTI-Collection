@@ -8,7 +8,9 @@ export interface SecurityEvent {
     | "SQL_INJECTION_ATTEMPT"
     | "SESSION_SEEN"
     | "RECORD_REFUSED"
-    | "OTHERS_RECORD_SENT";
+    | "OTHERS_RECORD_SENT"
+    /** This IP address sent ten requests within a minute. See RequestCounter. */
+    | "MANY_REQUESTS";
   ip?: string | undefined;
   accountHash?: string | undefined;
   userHash?: string | undefined;
