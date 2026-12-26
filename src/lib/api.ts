@@ -59,6 +59,11 @@ export async function fetchApi<T = any>(
     };
   }
 
+  // Vercel's firewall sends this, not our server, when one address asks too often (scrapers).
+  if (response.status === 429) {
+    throw new ApiError("Too many requests. Please wait a minute and try again.", 429);
+  }
+
   if (!response.ok) {
     throw new ApiError(data.message || `Server responded with status ${response.status}`, response.status, data.code);
   }
