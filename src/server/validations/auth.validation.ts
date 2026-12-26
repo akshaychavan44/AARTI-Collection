@@ -10,7 +10,6 @@ export const registerSchema = z.object({
     .string()
     .min(6, { message: "Password must be at least 6 characters long" })
     .max(100, { message: "Password must not exceed 100 characters" }),
-  role: z.enum(["CUSTOMER", "ADMIN"]).optional().default("CUSTOMER"),
 });
 
 /**

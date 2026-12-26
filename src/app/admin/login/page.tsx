@@ -15,7 +15,6 @@ import {
   CheckCircle2,
   ArrowLeft,
   ArrowRight,
-  KeyRound,
 } from "lucide-react";
 
 export default function AdminLoginPage() {
@@ -35,28 +34,6 @@ export default function AdminLoginPage() {
       router.push("/admin");
     }
   }, [isAuthenticated, isAdmin, authLoading, router]);
-
-  const handleInstantDemoLogin = async () => {
-    setEmail("admin@aarticollection.com");
-    setPassword("Admin@12345");
-    setError(null);
-    try {
-      setSubmitting(true);
-      const user = await login("admin@aarticollection.com", "Admin@12345");
-      if (user.role !== "ADMIN") {
-        setError("Access denied. This account does not possess administrator privileges.");
-        return;
-      }
-      setSuccessMsg("Signed in as Demo Admin. Opening admin panel...");
-      setTimeout(() => {
-        router.push("/admin");
-      }, 400);
-    } catch (err: any) {
-      setError(err.message || "Failed to log in as demo admin.");
-    } finally {
-      setSubmitting(false);
-    }
-  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -143,7 +120,7 @@ export default function AdminLoginPage() {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="admin@aarticollection.com"
+                placeholder="you@example.com"
                 required
                 autoComplete="email"
                 className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-slate-950/60 border border-slate-800 text-xs text-white placeholder:text-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-500/30 focus:border-amber-500/80 transition-all"
@@ -200,18 +177,6 @@ export default function AdminLoginPage() {
                   <ArrowRight className="w-4 h-4" />
                 </>
               )}
-            </button>
-
-            {/* 1-Click Demo Admin Access for Seniors / Reviewers */}
-            <button
-              type="button"
-              disabled={submitting}
-              onClick={handleInstantDemoLogin}
-              className="w-full py-2.5 px-4 rounded-xl bg-slate-800/80 hover:bg-slate-800 border border-slate-700/80 text-amber-400 hover:text-amber-300 text-xs font-semibold transition-all flex items-center justify-center gap-2 cursor-pointer active:scale-[0.99]"
-              title="Instantly sign in with demo admin credentials"
-            >
-              <KeyRound className="w-3.5 h-3.5 text-amber-400" />
-              <span>1-Click Demo Admin Access</span>
             </button>
           </div>
         </form>
