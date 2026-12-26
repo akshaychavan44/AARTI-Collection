@@ -15,6 +15,20 @@ export interface ApiResponse<T = any> {
   errors?: { field: string; message: string }[];
 }
 
+/** The server sends this code when TLantern has blocked a login. */
+export const LOGIN_BLOCKED = "LOGIN_BLOCKED";
+
+export class ApiError extends Error {
+  constructor(message: string, readonly status: number, readonly code?: string) {
+    super(message);
+    this.name = "ApiError";
+  }
+}
+
+export function isLoginBlocked(error: unknown): boolean {
+  return error instanceof ApiError && error.code === LOGIN_BLOCKED;
+}
+
 export async function fetchApi<T = any>(
   endpoint: string,
   options: RequestInit = {}
@@ -46,7 +60,7 @@ export async function fetchApi<T = any>(
   }
 
   if (!response.ok) {
-    throw new Error(data.message || `Server responded with status ${response.status}`);
+    throw new ApiError(data.message || `Server responded with status ${response.status}`, response.status, data.code);
   }
 
   return data;

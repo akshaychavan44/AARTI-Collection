@@ -4,6 +4,7 @@ import React, { useState, useEffect, Suspense } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { isLoginBlocked } from "@/lib/api";
 import {
   Mail,
   Lock,
@@ -64,6 +65,10 @@ function LoginForm() {
         }
       }, 600);
     } catch (err: any) {
+      if (isLoginBlocked(err)) {
+        router.push("/login/blocked");
+        return;
+      }
       setError(
         err.message || "Failed to sign in. Please check your credentials.",
       );

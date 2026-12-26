@@ -10,6 +10,13 @@ const COOKIE_OPTIONS = {
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
 };
 
+// The login pages open the "blocked" page when they see this code.
+const LOGIN_BLOCKED = {
+  success: false,
+  code: "LOGIN_BLOCKED",
+  message: "Too many failed logins. Please try again later.",
+};
+
 export class AuthController {
   /**
    * POST /api/auth/register
@@ -46,7 +53,7 @@ export class AuthController {
       // Before the password check, so a blocked attacker learns nothing about the password.
       await guard.refreshBlocks();
       if (guard.isLoginBlocked(req, { account })) {
-        res.status(403).json({ success: false, message: "Too many failed logins. Please try again later." });
+        res.status(403).json(LOGIN_BLOCKED);
         return;
       }
 
@@ -66,7 +73,15 @@ export class AuthController {
         error.message?.includes("Invalid email or password") ||
         error.message?.includes("deactivated")
       ) {
-        if (error.message.includes("Invalid email or password")) guard.loginFailed(req, { account });
+        if (error.message.includes("Invalid email or password")) {
+          guard.loginFailed(req, { account });
+          // Ask again now: if this was one wrong password too many, say so at once and not at the next try.
+          await guard.refreshBlocks();
+          if (guard.isLoginBlocked(req, { account })) {
+            res.status(403).json(LOGIN_BLOCKED);
+            return;
+          }
+        }
         res.status(401).json({ success: false, message: error.message });
         return;
       }

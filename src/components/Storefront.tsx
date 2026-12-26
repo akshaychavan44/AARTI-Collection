@@ -7,7 +7,7 @@ export function Storefront({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const section = pathname?.startsWith("/products/")
     ? "route-detail"
-    : ["/login", "/register", "/forgot-password", "/reset-password"].includes(
+    : ["/login", "/login/blocked", "/register", "/forgot-password", "/reset-password"].includes(
           pathname || "",
         )
       ? "route-auth"

@@ -4,6 +4,7 @@ import React, { useState, useEffect } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { isLoginBlocked } from "@/lib/api";
 import {
   Shield,
   Lock,
@@ -58,6 +59,10 @@ export default function AdminLoginPage() {
         router.push("/admin");
       }, 400);
     } catch (err: any) {
+      if (isLoginBlocked(err)) {
+        router.push("/admin/login/blocked");
+        return;
+      }
       setError(err.message || "Invalid email or password.");
     } finally {
       setSubmitting(false);

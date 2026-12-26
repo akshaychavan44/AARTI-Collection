@@ -40,8 +40,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  // Allow public access to the admin login page
-  if (pathname === "/admin/login") {
+  // Allow public access to the admin login page and its "blocked" page
+  if (pathname === "/admin/login" || pathname === "/admin/login/blocked") {
     return <>{children}</>;
   }
 
