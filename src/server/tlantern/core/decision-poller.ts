@@ -23,6 +23,9 @@ export class DecisionPoller {
   #lastProblem: string | undefined;
   #asking: Promise<void> | undefined;
   #askedAt = 0;
+  /** Questions have numbers, so a late answer never replaces a newer one. */
+  #lastQuestion = 0;
+  #lastAnswer = 0;
 
   constructor(options: DecisionPollerOptions) {
     this.#options = { pollEveryMs: POLL_EVERY_MS, timeoutMs: TIMEOUT_MS, usesTimers: true, ...options };
@@ -47,6 +50,12 @@ export class DecisionPoller {
     return this.#asking;
   }
 
+  /** Always asks a new question, for a decision that must not use an old list. It never fails. */
+  refreshNow(): Promise<void> {
+    this.#askedAt = Date.now();
+    return this.#ask();
+  }
+
   async #poll(): Promise<void> {
     await this.#ask();
     if (this.#isStopped) return;
@@ -57,8 +66,12 @@ export class DecisionPoller {
 
   async #ask(): Promise<void> {
     const { blockList, warn } = this.#options;
+    const question = ++this.#lastQuestion;
     try {
-      blockList.replace(await this.#getDecisions());
+      const decisions = await this.#getDecisions();
+      if (question < this.#lastAnswer) return;
+      blockList.replace(decisions);
+      this.#lastAnswer = question;
       this.#lastProblem = undefined;
     } catch (error) {
       // Keep the last known blocks. They end by themselves.

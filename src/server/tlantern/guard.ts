@@ -43,11 +43,10 @@ export interface GuardOptions {
   waitUntil?: (work: Promise<unknown>) => void;
 }
 
-/** With waitUntil: how old the list of blocks may be, for a login and for other requests. */
-const LOGIN_MAX_AGE_MS = 3000;
+/** With waitUntil: how old the list of blocks may be. A login always gets a new one. */
 const REQUEST_MAX_AGE_MS = 30_000;
 /** With waitUntil: a login waits at most this long for a new list. */
-const LOGIN_WAITS_MS = 2000;
+const LOGIN_WAITS_MS = 5000;
 /** With waitUntil: long enough for a backend that has to start first. */
 const PATIENT_TIMEOUT_MS = 20_000;
 
@@ -65,7 +64,7 @@ export interface Guard {
   middleware(): RequestHandler;
   /**
    * Only needed with waitUntil: await it in the login route before isLoginBlocked. It gets the
-   * newest blocks, and it waits 2 seconds at most. Without waitUntil, it does nothing.
+   * newest blocks, and it waits 5 seconds at most. Without waitUntil, it does nothing.
    */
   refreshBlocks(): Promise<void>;
   /**
@@ -241,8 +240,14 @@ export function createGuard(options: GuardOptions): Guard {
     async refreshBlocks() {
       if (!waitUntil) return;
       let timer: NodeJS.Timeout | undefined;
-      const enough = new Promise<void>((resolve) => (timer = setTimeout(resolve, LOGIN_WAITS_MS)));
-      await Promise.race([poller.refresh(LOGIN_MAX_AGE_MS), enough]);
+      const enough = new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          warn("the backend is slow, so a login goes on with the last known blocks");
+          resolve();
+        }, LOGIN_WAITS_MS);
+      });
+      // The last wrong password may still be on its way, and it may be the one that brings a block.
+      await Promise.race([queue.flush().then(() => poller.refreshNow()), enough]);
       clearTimeout(timer);
     },
     isLoginBlocked(req, { account }) {
